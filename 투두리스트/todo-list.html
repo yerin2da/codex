@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Todo List</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #eef3f8;
+      --panel: #ffffff;
+      --panel-soft: #f8fbff;
+      --text: #16202c;
+      --muted: #667485;
+      --line: #d7e0ea;
+      --line-strong: #bfd0e1;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #eaf1ff;
+      --danger: #b42318;
+      --danger-soft: #fef0ef;
+      --success: #147a3b;
+      --shadow: 0 20px 50px rgba(22, 32, 44, 0.08);
+      font-family: Inter, "Noto Sans KR", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0)),
+        var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: start center;
+      padding: 48px 16px;
+    }
+
+    main {
+      width: min(760px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 28px;
+    }
+
+    .shell-header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .count {
+      color: var(--muted);
+      font-size: 14px;
+      white-space: nowrap;
+      line-height: 1.4;
+    }
+
+    .composer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .composer input,
+    .composer button,
+    .filters button,
+    .todo-actions button {
+      font: inherit;
+    }
+
+    .composer input {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 12px 14px;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .composer input:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.18);
+      outline-offset: 1px;
+      border-color: var(--primary);
+    }
+
+    .composer input[data-invalid="true"] {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.08);
+    }
+
+    .composer button,
+    .filters button,
+    .todo-actions button {
+      border: 1px solid transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      min-height: 44px;
+      padding: 0 14px;
+      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+    .composer button:hover,
+    .filters button:hover,
+    .todo-actions button:hover {
+      background: #edf2f7;
+    }
+
+    .primary-button {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .primary-button:hover {
+      background: var(--primary-dark);
+    }
+
+    .form-message {
+      min-height: 20px;
+      margin: 0 0 18px;
+      color: var(--danger);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .filters button {
+      background: #f3f6fa;
+      border-color: var(--line);
+      color: var(--text);
+    }
+
+    .filters button[aria-pressed="true"] {
+      background: var(--primary-soft);
+      border-color: #c4d5fb;
+      color: #1d4ed8;
+      font-weight: 700;
+    }
+
+    .todo-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .todo-item {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      min-height: 56px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--panel-soft);
+    }
+
+    .todo-item.completed {
+      background: #fbfdff;
+      border-color: #dce5ee;
+    }
+
+    .todo-toggle {
+      width: 22px;
+      height: 22px;
+      margin: 0;
+      accent-color: var(--success);
+      flex: none;
+    }
+
+    .todo-text {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      line-height: 1.45;
+    }
+
+    .todo-item.completed .todo-text {
+      color: var(--muted);
+      text-decoration: line-through;
+      text-decoration-thickness: 1px;
+    }
+
+    .todo-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .danger-button {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #f6c7c3;
+      min-width: 68px;
+      padding-inline: 12px;
+    }
+
+    .danger-button:hover {
+      background: #fde7e4;
+      border-color: #f2b1ab;
+    }
+
+    .empty-state {
+      display: none;
+      border: 1px dashed var(--line-strong);
+      border-radius: 8px;
+      padding: 30px 16px;
+      text-align: center;
+      color: var(--muted);
+      background: #fafcff;
+    }
+
+    .empty-state.is-visible {
+      display: block;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 20px 12px;
+      }
+
+      main {
+        padding: 20px;
+      }
+
+      .shell-header {
+        display: grid;
+        align-items: start;
+      }
+
+      .composer {
+        grid-template-columns: 1fr;
+      }
+
+      .composer button {
+        width: 100%;
+      }
+
+      .todo-item {
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+
+      .todo-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main aria-label="To-Do 애플리케이션">
+    <header class="shell-header">
+      <div>
+        <h1>Todo List</h1>
+        <div class="visually-hidden" id="appDescription">할 일을 추가하고, 완료 상태를 관리하고, 필터로 상태를 확인하는 목록입니다.</div>
+      </div>
+      <div class="count" id="taskCount" aria-live="polite">남은 할 일 0개</div>
+    </header>
+
+    <form class="composer" id="todoForm" novalidate>
+      <label class="visually-hidden" for="todoInput">할 일 입력</label>
+      <input id="todoInput" type="text" autocomplete="off" placeholder="할 일을 입력하세요" aria-describedby="formMessage">
+      <button class="primary-button" type="submit">추가</button>
+    </form>
+    <p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
+
+    <nav class="filters" aria-label="할 일 필터">
+      <button class="filter-button" type="button" data-filter="all" aria-pressed="true">전체</button>
+      <button class="filter-button" type="button" data-filter="active" aria-pressed="false">진행 중</button>
+      <button class="filter-button" type="button" data-filter="completed" aria-pressed="false">완료</button>
+    </nav>
+
+    <ul class="todo-list" id="todoList" aria-label="할 일 목록"></ul>
+    <p class="empty-state is-visible" id="emptyMessage">아직 등록된 할 일이 없습니다.</p>
+  </main>
+
+  <script>
+    (() => {
+      // Domain
+      const TodoDomain = (() => {
+        const FILTERS = Object.freeze({
+          ALL: "all",
+          ACTIVE: "active",
+          COMPLETED: "completed"
+        });
+
+        function normalizeText(value) {
+          return String(value ?? "").trim().replace(/\s+/g, " ");
+        }
+
+        function createId() {
+          if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+            return crypto.randomUUID();
+          }
+
+          return `todo_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+        }
+
+        function createTodo(text) {
+          return {
+            id: createId(),
+            text: normalizeText(text),
+            completed: false,
+            createdAt: Date.now()
+          };
+        }
+
+        function isValidTodo(candidate) {
+          return Boolean(
+            candidate &&
+            typeof candidate === "object" &&
+            typeof candidate.id === "string" &&
+            typeof candidate.text === "string" &&
+            typeof candidate.completed === "boolean"
+          );
+        }
+
+        function hydrateTodos(rawValue) {
+          if (!Array.isArray(rawValue)) {
+            return [];
+          }
+
+          return rawValue
+            .filter(isValidTodo)
+            .map((todo) => ({
+              id: todo.id,
+              text: normalizeText(todo.text),
+              completed: todo.completed,
+              createdAt: Number.isFinite(todo.createdAt) ? todo.createdAt : Date.now()
+            }))
+            .filter((todo) => todo.text.length > 0);
+        }
+
+        function addTodo(todos, text) {
+          return [createTodo(text), ...todos];
+        }
+
+        function toggleTodo(todos, id) {
+          return todos.map((todo) =>
+            todo.id === id
+              ? { ...todo, completed: !todo.completed }
+              : todo
+          );
+        }
+
+        function deleteTodo(todos, id) {
+          return todos.filter((todo) => todo.id !== id);
+        }
+
+        function filterTodos(todos, filter) {
+          if (filter === FILTERS.ACTIVE) {
+            return todos.filter((todo) => !todo.completed);
+          }
+
+          if (filter === FILTERS.COMPLETED) {
+            return todos.filter((todo) => todo.completed);
+          }
+
+          return todos;
+        }
+
+        function getRemainingCount(todos) {
+          return todos.reduce((count, todo) => count + (todo.completed ? 0 : 1), 0);
+        }
+
+        return {
+          FILTERS,
+          normalizeText,
+          hydrateTodos,
+          addTodo,
+          toggleTodo,
+          deleteTodo,
+          filterTodos,
+          getRemainingCount
+        };
+      })();
+
+      // Infrastructure
+      const TodoStorage = (() => {
+        const STORAGE_KEY = "codex.todo-list.items.v2";
+
+        function loadTodos() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+              return [];
+            }
+
+            return TodoDomain.hydrateTodos(JSON.parse(raw));
+          } catch {
+            return [];
+          }
+        }
+
+        function saveTodos(todos) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+          } catch {
+            // Storage may be unavailable in restricted browsing contexts.
+          }
+        }
+
+        return {
+          loadTodos,
+          saveTodos
+        };
+      })();
+
+      // UI
+      const TodoUI = (() => {
+        const elements = {
+          form: document.querySelector("#todoForm"),
+          input: document.querySelector("#todoInput"),
+          list: document.querySelector("#todoList"),
+          emptyMessage: document.querySelector("#emptyMessage"),
+          taskCount: document.querySelector("#taskCount"),
+          formMessage: document.querySelector("#formMessage"),
+          filterButtons: Array.from(document.querySelectorAll(".filter-button"))
+        };
+
+        function setFormError(message) {
+          elements.input.dataset.invalid = message ? "true" : "false";
+          elements.formMessage.textContent = message ?? "";
+        }
+
+        function readDraft() {
+          return elements.input.value;
+        }
+
+        function clearDraft() {
+          elements.input.value = "";
+          elements.input.removeAttribute("data-invalid");
+          elements.formMessage.textContent = "";
+        }
+
+        function focusDraft() {
+          elements.input.focus();
+        }
+
+        function render(state) {
+          const { todos, filter, remainingCount } = state;
+          const visibleTodos = TodoDomain.filterTodos(todos, filter);
+
+          elements.taskCount.textContent = `남은 할 일 ${remainingCount}개`;
+          elements.emptyMessage.classList.toggle("is-visible", visibleTodos.length === 0);
+          elements.list.replaceChildren();
+
+          const fragment = document.createDocumentFragment();
+
+          for (const todo of visibleTodos) {
+            const item = document.createElement("li");
+            item.className = todo.completed ? "todo-item completed" : "todo-item";
+            item.dataset.id = todo.id;
+
+            const toggle = document.createElement("input");
+            toggle.className = "todo-toggle";
+            toggle.type = "checkbox";
+            toggle.checked = todo.completed;
+            toggle.dataset.action = "toggle";
+            toggle.setAttribute("aria-label", `${todo.text} 완료 상태 변경`);
+
+            const text = document.createElement("span");
+            text.className = "todo-text";
+            text.textContent = todo.text;
+
+            const actions = document.createElement("div");
+            actions.className = "todo-actions";
+
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "danger-button";
+            deleteButton.type = "button";
+            deleteButton.dataset.action = "delete";
+            deleteButton.textContent = "삭제";
+            deleteButton.setAttribute("aria-label", `${todo.text} 삭제`);
+
+            actions.append(deleteButton);
+            item.append(toggle, text, actions);
+            fragment.append(item);
+          }
+
+          elements.list.append(fragment);
+
+          for (const button of elements.filterButtons) {
+            button.setAttribute("aria-pressed", String(button.dataset.filter === filter));
+          }
+        }
+
+        function bindEvents(handlers) {
+          elements.form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            handlers.onSubmit();
+          });
+
+          elements.input.addEventListener("input", () => {
+            if (elements.input.dataset.invalid === "true") {
+              setFormError("");
+            }
+          });
+
+          elements.list.addEventListener("change", (event) => {
+            const target = event.target;
+            if (!(target instanceof HTMLInputElement)) {
+              return;
+            }
+
+            if (target.dataset.action !== "toggle") {
+              return;
+            }
+
+            const item = target.closest("[data-id]");
+            if (!item) {
+              return;
+            }
+
+            handlers.onToggle(item.dataset.id);
+          });
+
+          elements.list.addEventListener("click", (event) => {
+            const target = event.target;
+            if (!(target instanceof HTMLElement)) {
+              return;
+            }
+
+            if (target.dataset.action !== "delete") {
+              return;
+            }
+
+            const item = target.closest("[data-id]");
+            if (!item) {
+              return;
+            }
+
+            handlers.onDelete(item.dataset.id);
+          });
+
+          for (const button of elements.filterButtons) {
+            button.addEventListener("click", () => {
+              handlers.onFilterChange(button.dataset.filter);
+            });
+          }
+        }
+
+        return {
+          bindEvents,
+          render,
+          readDraft,
+          clearDraft,
+          focusDraft,
+          setFormError
+        };
+      })();
+
+      // Application
+      const TodoApp = (() => {
+        const state = {
+          todos: TodoStorage.loadTodos(),
+          filter: TodoDomain.FILTERS.ALL
+        };
+
+        function render() {
+          TodoUI.render({
+            todos: state.todos,
+            filter: state.filter,
+            remainingCount: TodoDomain.getRemainingCount(state.todos)
+          });
+        }
+
+        function persistAndRender() {
+          TodoStorage.saveTodos(state.todos);
+          render();
+        }
+
+        function addTodoFromDraft() {
+          const draft = TodoDomain.normalizeText(TodoUI.readDraft());
+
+          if (!draft) {
+            TodoUI.setFormError("할 일을 입력해 주세요.");
+            TodoUI.focusDraft();
+            return;
+          }
+
+          state.todos = TodoDomain.addTodo(state.todos, draft);
+          TodoUI.clearDraft();
+          persistAndRender();
+          TodoUI.focusDraft();
+        }
+
+        function toggleTodo(id) {
+          state.todos = TodoDomain.toggleTodo(state.todos, id);
+          persistAndRender();
+        }
+
+        function deleteTodo(id) {
+          state.todos = TodoDomain.deleteTodo(state.todos, id);
+          persistAndRender();
+        }
+
+        function changeFilter(filter) {
+          if (!Object.values(TodoDomain.FILTERS).includes(filter)) {
+            return;
+          }
+
+          state.filter = filter;
+          render();
+        }
+
+        function init() {
+          TodoUI.bindEvents({
+            onSubmit: addTodoFromDraft,
+            onToggle: toggleTodo,
+            onDelete: deleteTodo,
+            onFilterChange: changeFilter
+          });
+
+          render();
+        }
+
+        return {
+          init
+        };
+      })();
+
+      TodoApp.init();
+    })();
+  </script>
+</body>
+</html>
